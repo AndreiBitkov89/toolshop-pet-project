@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { env } from './src/config/env';
 
 /**
  * Read environment variables from file.
@@ -25,8 +26,13 @@ export default defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    baseURL: 'https://practicesoftwaretesting.com',
+    /*
+     * Base URL to use in actions like `await page.goto('')`.
+     * Comes from WEB_URL (see src/config/env.ts). Locally it is the public site;
+     * in CI it is a Docker copy of the Toolshop, because the public site shows a
+     * Cloudflare captcha to browsers running on GitHub's servers.
+     */
+    baseURL: env.webUrl,
 
     /* The site marks elements with data-test="...", so getByTestId() reads that attribute. */
     testIdAttribute: 'data-test',
