@@ -28,6 +28,10 @@ jobs:
       run: |
         sleep 30
         docker compose exec -T -u root laravel-api composer install --no-dev --optimize-autoloader --ignore-platform-req=ext-ffi
+    - name: Make Laravel's storage folders writable
+      working-directory: toolshop-app
+      run: |
+        docker compose exec -T -u root laravel-api sh -c "mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache && chmod -R 777 storage bootstrap/cache"
     - name: Wait for the database
       working-directory: toolshop-app
       run: |
@@ -42,11 +46,16 @@ jobs:
     - name: Wait for the web app
       run: |
         for i in $(seq 1 60); do
-          curl -sf -o /dev/null "$WEB_URL" && curl -sf -o /dev/null "$API_URL/status" && exit 0
+          curl -sf -o /dev/null "$WEB_URL" && curl -sf -o /dev/null "$API_URL/status" && break
           sleep 5
         done
-        (cd toolshop-app && docker compose logs angular-ui laravel-api)
-        exit 1
+        # Smoke-check the API end to end: log in and read the profile (needs the cache folder).
+        TOKEN=$(curl -sf -X POST "$API_URL/users/login" -H 'Content-Type: application/json' \
+          --data '{"email":"customer@practicesoftwaretesting.com","password":"welcome01"}' | jq -r .access_token)
+        if ! curl -sf -o /dev/null "$API_URL/users/me" -H "Authorization: Bearer $TOKEN"; then
+          (cd toolshop-app && docker compose logs angular-ui laravel-api)
+          exit 1
+        fi
 
     # --- Run our tests ---
     - uses: actions/setup-node@v4
