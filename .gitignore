@@ -1,0 +1,7 @@
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+# Saved sessions contain live auth tokens: never commit them.
+/playwright/.auth/
